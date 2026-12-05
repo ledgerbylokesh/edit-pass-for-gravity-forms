@@ -23,6 +23,24 @@ class GFEE_Lost_Link {
 	 */
 	public static function hooks() {
 		add_shortcode( self::SHORTCODE, array( __CLASS__, 'render' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'maybe_send_nocache_headers' ) );
+	}
+
+	/**
+	 * Sends no-cache headers on pages that contain the shortcode, so the form's nonce is never served stale.
+	 */
+	public static function maybe_send_nocache_headers() {
+		if ( ! is_singular() ) {
+			return;
+		}
+		$post = get_post();
+		if ( ! $post || ! has_shortcode( (string) $post->post_content, self::SHORTCODE ) ) {
+			return;
+		}
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- shared cache-plugin constant.
+		}
+		nocache_headers();
 	}
 
 	/**

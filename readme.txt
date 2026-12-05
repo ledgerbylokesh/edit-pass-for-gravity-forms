@@ -75,7 +75,7 @@ Payment fields (product, total, coupon, credit card), file uploads, signature, h
 
 = Does it work with page caching? =
 
-Edit pages and the lost-link form set `DONOTCACHEPAGE` and send no-cache headers, which common caching plugins respect.
+Edit pages, and posts or pages that contain the `[edit_pass_request]` shortcode in their content, set `DONOTCACHEPAGE` and send no-cache headers, which common caching plugins respect. If you place the shortcode somewhere else (a widget or template), or your cache ignores `DONOTCACHEPAGE`, exclude that page from caching so visitors never get an expired form.
 
 == Changelog ==
 
