@@ -619,9 +619,10 @@ class GFEE_Editor {
 		}
 
 		if ( is_array( $context ) ) {
-			// Payment add-ons skip a submission another gateway already claimed.
-			// Gravity Forms' payment add-ons read this global and skip a submission another gateway has claimed.
-			$GLOBALS['gf_payment_gateway'] = 'edit-pass-for-gravity-forms'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			// Gravity Forms' payment add-ons (GFPaymentAddOn::validation) skip a submission that another
+			// gateway has claimed in the $gf_payment_gateway global. Claiming it stops an edit from charging
+			// the customer again. The name is Gravity Forms' own, so it cannot carry this plugin's prefix.
+			$GLOBALS['gf_payment_gateway'] = 'edit-pass-for-gravity-forms'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Gravity Forms core global, see above.
 		}
 
 		return $result;

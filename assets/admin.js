@@ -20,9 +20,17 @@
 		}
 
 		var regenerate = event.target.closest( '.gfee-regenerate' );
-		if ( regenerate && ! window.confirm( regenerate.getAttribute( 'data-confirm' ) ) ) {
-			event.preventDefault();
+		if ( ! regenerate ) {
+			return;
 		}
+		if ( ! window.confirm( regenerate.getAttribute( 'data-confirm' ) ) ) {
+			event.preventDefault();
+			return;
+		}
+		// Confirmed here, so the server can skip its own confirmation page.
+		var url = new URL( regenerate.href, window.location.href );
+		url.searchParams.set( 'gfee_confirm', '1' );
+		regenerate.href = url.toString();
 	} );
 
 	document.addEventListener( 'focusin', function ( event ) {

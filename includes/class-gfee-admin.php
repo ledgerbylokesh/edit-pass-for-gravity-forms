@@ -129,13 +129,30 @@ class GFEE_Admin {
 			wp_die( esc_html__( 'You are not allowed to change edit links.', 'edit-pass-for-gravity-forms' ) );
 		}
 
+		// The meta box script adds gfee_confirm after its confirm() dialog. Without it, ask here.
+		if ( empty( $_GET['gfee_confirm'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nonce checked above.
+			$cancel_url = remove_query_arg( array( 'gfee_regenerate', '_wpnonce', 'gfee_confirm' ) );
+			wp_die(
+				sprintf(
+					'<p>%s</p><p><a class="button button-primary" href="%s">%s</a> <a class="button" href="%s">%s</a></p>',
+					esc_html__( 'Create a new link? The current link will stop working.', 'edit-pass-for-gravity-forms' ),
+					esc_url( add_query_arg( 'gfee_confirm', '1' ) ),
+					esc_html__( 'Create new link', 'edit-pass-for-gravity-forms' ),
+					esc_url( $cancel_url ),
+					esc_html__( 'Cancel', 'edit-pass-for-gravity-forms' )
+				),
+				esc_html__( 'Confirm new edit link', 'edit-pass-for-gravity-forms' ),
+				array( 'response' => 200 )
+			);
+		}
+
 		$ok = '' !== GFEE_Tokens::regenerate( $entry_id );
 		if ( $ok ) {
 			$user = wp_get_current_user();
 			GFAPI::add_note( $entry_id, $user->ID, $user->display_name, __( 'A new submitter edit link was created. The previous link no longer works.', 'edit-pass-for-gravity-forms' ), 'gfee', 'note' );
 		}
 
-		wp_safe_redirect( add_query_arg( 'gfee_regenerated', $ok ? '1' : '0', remove_query_arg( array( 'gfee_regenerate', '_wpnonce' ) ) ) );
+		wp_safe_redirect( add_query_arg( 'gfee_regenerated', $ok ? '1' : '0', remove_query_arg( array( 'gfee_regenerate', '_wpnonce', 'gfee_confirm' ) ) ) );
 		exit;
 	}
 

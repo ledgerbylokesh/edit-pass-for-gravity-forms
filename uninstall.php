@@ -16,12 +16,18 @@ if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $gfee_table ) ) === 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$wpdb->query(
 		$wpdb->prepare(
-			'DELETE FROM %i WHERE meta_key IN ( %s, %s, %s, %s )',
+			'DELETE FROM %i WHERE meta_key IN ( %s, %s, %s, %s, %s, %s, %s, %s )',
 			$gfee_table,
 			'gfee_token',
 			'gfee_last_edited',
 			'gfee_edit_count',
-			'gfee_last_changes'
+			'gfee_last_changes',
+			'gfee_hold_gfee_token',
+			'gfee_hold_gfee_last_edited',
+			'gfee_hold_gfee_edit_count',
+			'gfee_hold_gfee_last_changes'
 		)
 	);
 }
+
+delete_option( 'gfee_legacy_meta_held' );

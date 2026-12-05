@@ -77,6 +77,15 @@ Payment fields (product, total, coupon, credit card), file uploads, signature, h
 
 Edit pages, and posts or pages that contain the `[edit_pass_request]` shortcode in their content, set `DONOTCACHEPAGE` and send no-cache headers, which common caching plugins respect. If you place the shortcode somewhere else (a widget or template), or your cache ignores `DONOTCACHEPAGE`, exclude that page from caching so visitors never get an expired form.
 
+= I used version 1.0.0 from GitHub. How do I move to this version? =
+
+1.0.0 was called "GF Editable Entries". Your settings and edit links carry over.
+
+1. Install and activate Edit Pass. Activating it deactivates the 1.0.0 copy, because the two cannot run together.
+2. Delete the 1.0.0 copy from the Plugins screen while Edit Pass is active. Edit Pass keeps your edit links safe from the old copy's uninstall step.
+3. Replace `[gf_edit_entry_request]` with `[edit_pass_request]` on any page that used it.
+4. If any automation uses the abilities, change `gf-editable-entries/get-edit-link` and `gf-editable-entries/regenerate-edit-link` to the `edit-pass-for-gravity-forms/` names.
+
 == Changelog ==
 
 = 1.1.0 =
@@ -85,6 +94,8 @@ Edit pages, and posts or pages that contain the `[edit_pass_request]` shortcode 
 * The lost-link shortcode is now [edit_pass_request].
 * Front-end and admin scripts and styles are loaded as files instead of inline.
 * Ability names now start with edit-pass-for-gravity-forms/.
+* Activating this version deactivates a 1.0.0 copy, and deleting that copy no longer removes edit links.
+* "New link" on the entry screen asks for confirmation even when JavaScript is off.
 
 = 1.0.0 =
 * First release.
@@ -92,4 +103,4 @@ Edit pages, and posts or pages that contain the `[edit_pass_request]` shortcode 
 == Upgrade Notice ==
 
 = 1.1.0 =
-The lost-link shortcode is now [edit_pass_request]. Update any page that used [gf_edit_entry_request].
+Renamed from GF Editable Entries. Shortcode is now [edit_pass_request] and abilities use the edit-pass-for-gravity-forms/ prefix. See the FAQ for upgrade steps.
