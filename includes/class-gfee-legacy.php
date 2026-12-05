@@ -32,13 +32,21 @@ class GFEE_Legacy {
 	}
 
 	/**
-	 * Whether the entry meta is currently set aside. No token is created or replaced meanwhile, so
-	 * restoring the held tokens can neither duplicate a token nor revive a replaced one.
+	 * Whether this entry's token is currently set aside. Such an entry gets no new or replacement token
+	 * meanwhile, so restoring the held token can neither duplicate a token nor revive a replaced one.
+	 * Entries with nothing set aside (for example new submissions) are not affected, and restoring
+	 * does not touch them.
+	 *
+	 * @param int $entry_id Entry ID.
 	 *
 	 * @return bool
 	 */
-	public static function is_holding() {
-		return (bool) get_option( self::HOLD_OPTION );
+	public static function has_held_token( $entry_id ) {
+		if ( ! get_option( self::HOLD_OPTION ) ) {
+			return false;
+		}
+
+		return '' !== (string) gform_get_meta( absint( $entry_id ), self::HOLD_PREFIX . 'gfee_token' );
 	}
 
 	/**
@@ -121,9 +129,9 @@ class GFEE_Legacy {
 	 * Before restoring, removes rows that would duplicate a held key on the same entry. That can happen
 	 * only when a deletion stopped part way and an entry was edited while its meta was held.
 	 *
-	 * The held token is kept, because no token is created or replaced during a hold (see is_holding()),
-	 * so it is the one in the links already sent to submitters. For the other keys the newer, current
-	 * row is kept.
+	 * The held token is kept, because an entry with a held token gets no new or replacement token during
+	 * a hold (see has_held_token()), so it is the one in the links already sent to submitters. For the
+	 * other keys the newer, current row is kept.
 	 *
 	 * @return bool True when the clean-up succeeded or there was nothing to clean.
 	 */
