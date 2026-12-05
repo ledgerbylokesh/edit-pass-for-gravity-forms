@@ -32,6 +32,16 @@ class GFEE_Legacy {
 	}
 
 	/**
+	 * Whether the entry meta is currently set aside. No token is created or replaced meanwhile, so
+	 * restoring the held tokens can neither duplicate a token nor revive a replaced one.
+	 *
+	 * @return bool
+	 */
+	public static function is_holding() {
+		return (bool) get_option( self::HOLD_OPTION );
+	}
+
+	/**
 	 * Whether a plugin basename is the 1.0 copy (and not this plugin).
 	 *
 	 * @param string $plugin Plugin basename.
@@ -108,11 +118,12 @@ class GFEE_Legacy {
 	}
 
 	/**
-	 * Before restoring, removes rows that would duplicate a held key on the same entry. That happens
-	 * only when a deletion stopped part way and an entry was used while its meta was held.
+	 * Before restoring, removes rows that would duplicate a held key on the same entry. That can happen
+	 * only when a deletion stopped part way and an entry was edited while its meta was held.
 	 *
-	 * The held token is kept, because it is the one in the links already sent to submitters. For the
-	 * other keys the newer, current row is kept.
+	 * The held token is kept, because no token is created or replaced during a hold (see is_holding()),
+	 * so it is the one in the links already sent to submitters. For the other keys the newer, current
+	 * row is kept.
 	 *
 	 * @return bool True when the clean-up succeeded or there was nothing to clean.
 	 */
