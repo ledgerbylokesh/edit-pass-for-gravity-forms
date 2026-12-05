@@ -102,9 +102,71 @@ class GFEE_Legacy {
 	 * so a failed restore is retried by the fallback.
 	 */
 	private static function release() {
-		if ( self::rename_keys( self::HOLD_PREFIX, '' ) ) {
+		if ( self::drop_duplicates() && self::rename_keys( self::HOLD_PREFIX, '' ) ) {
 			delete_option( self::HOLD_OPTION );
 		}
+	}
+
+	/**
+	 * Before restoring, removes rows that would duplicate a held key on the same entry. That happens
+	 * only when a deletion stopped part way and an entry was used while its meta was held.
+	 *
+	 * The held token is kept, because it is the one in the links already sent to submitters. For the
+	 * other keys the newer, current row is kept.
+	 *
+	 * @return bool True when the clean-up succeeded or there was nothing to clean.
+	 */
+	private static function drop_duplicates() {
+		global $wpdb;
+
+		$table = self::table();
+		if ( null === $table ) {
+			return false;
+		}
+		if ( '' === $table ) {
+			return true;
+		}
+
+		foreach ( self::META_KEYS as $key ) {
+			$held = self::HOLD_PREFIX . $key;
+			// Token: drop the current row and keep the held one. Others: drop the held row and keep the current one.
+			$drop = 'gfee_token' === $key ? $key : $held;
+			$keep = 'gfee_token' === $key ? $held : $key;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$result = $wpdb->query(
+				$wpdb->prepare(
+					'DELETE d FROM %i d INNER JOIN %i k ON k.entry_id = d.entry_id AND k.meta_key = %s WHERE d.meta_key = %s',
+					$table,
+					$table,
+					$keep,
+					$drop
+				)
+			);
+			if ( false === $result ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * The Gravity Forms entry meta table name.
+	 *
+	 * @return string|null Table name, '' when the table does not exist, or null when the lookup failed.
+	 */
+	private static function table() {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'gf_entry_meta';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );
+		if ( $table === $found ) {
+			return $table;
+		}
+
+		// get_var() also returns null when the query fails. Only an error-free miss means the table is absent.
+		return '' === $wpdb->last_error ? '' : null;
 	}
 
 	/**
@@ -118,9 +180,11 @@ class GFEE_Legacy {
 	private static function rename_keys( $from_prefix, $to_prefix ) {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'gf_entry_meta';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
+		$table = self::table();
+		if ( null === $table ) {
+			return false;
+		}
+		if ( '' === $table ) {
 			return true;
 		}
 

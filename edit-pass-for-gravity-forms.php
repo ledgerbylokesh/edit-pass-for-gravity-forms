@@ -29,8 +29,8 @@ register_activation_hook( __FILE__, 'gfee_ep_activate' );
  * - Site activation removes only a site-level 1.0 copy. A network-active 1.0 copy is left alone; it
  *   loads first, so this plugin stays idle on that site and shows a notice until it is deactivated
  *   in Network Admin.
- * - Network activation removes a network-active 1.0 copy and the site-level copies on every site,
- *   because a network-active plugin loads before site plugins.
+ * - Network activation removes a network-active 1.0 copy and the site-level copies on every site of
+ *   that network, because a network-active plugin loads before site plugins.
  *
  * @param bool $network_wide Whether the plugin is being network-activated.
  */
@@ -42,8 +42,9 @@ function gfee_ep_activate( $network_wide = false ) {
 		}
 		foreach ( get_sites(
 			array(
-				'fields' => 'ids',
-				'number' => 0,
+				'fields'     => 'ids',
+				'number'     => 0,
+				'network_id' => get_current_network_id(),
 			)
 		) as $site_id ) {
 			switch_to_blog( $site_id );
