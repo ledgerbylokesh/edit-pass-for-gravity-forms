@@ -19,6 +19,18 @@ class GFEE_Admin {
 		add_filter( 'gform_entry_detail_meta_boxes', array( __CLASS__, 'meta_boxes' ), 10, 3 );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_regenerate' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+	}
+
+	/**
+	 * Loads the meta box script on the entry screen.
+	 */
+	public static function enqueue() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides whether to load a script.
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		if ( 'gf_entries' === $page ) {
+			wp_enqueue_script( 'gfee-admin', GFEE_URL . 'assets/admin.js', array(), GFEE_VERSION, true );
+		}
 	}
 
 	/**
@@ -35,7 +47,7 @@ class GFEE_Admin {
 			return $meta_boxes;
 		}
 		$meta_boxes['gfee'] = array(
-			'title'    => esc_html__( 'Submitter edit link', 'gf-editable-entries' ),
+			'title'    => esc_html__( 'Submitter edit link', 'edit-pass-for-gravity-forms' ),
 			'callback' => array( __CLASS__, 'render_meta_box' ),
 			'context'  => 'side',
 		);
@@ -54,12 +66,12 @@ class GFEE_Admin {
 		$config = gfee()->get_config( $form );
 
 		if ( ! $config['enabled'] ) {
-			$settings_url = admin_url( 'admin.php?page=gf_edit_forms&view=settings&subview=gf-editable-entries&id=' . (int) $form['id'] );
+			$settings_url = admin_url( 'admin.php?page=gf_edit_forms&view=settings&subview=' . gfee()->get_slug() . '&id=' . (int) $form['id'] );
 			printf(
 				'<p>%s <a href="%s">%s</a></p>',
-				esc_html__( 'Edit links are off for this form.', 'gf-editable-entries' ),
+				esc_html__( 'Edit links are off for this form.', 'edit-pass-for-gravity-forms' ),
 				esc_url( $settings_url ),
-				esc_html__( 'Turn them on', 'gf-editable-entries' )
+				esc_html__( 'Turn them on', 'edit-pass-for-gravity-forms' )
 			);
 
 			return;
@@ -76,29 +88,29 @@ class GFEE_Admin {
 		$field_id   = 'gfee-edit-url-' . (int) $entry['id'];
 		?>
 		<p>
-			<label for="<?php echo esc_attr( $field_id ); ?>" class="screen-reader-text"><?php esc_html_e( 'Edit link', 'gf-editable-entries' ); ?></label>
-			<input type="text" readonly id="<?php echo esc_attr( $field_id ); ?>" value="<?php echo esc_attr( $url ); ?>" style="width:100%" onfocus="this.select()" />
+			<label for="<?php echo esc_attr( $field_id ); ?>" class="screen-reader-text"><?php esc_html_e( 'Edit link', 'edit-pass-for-gravity-forms' ); ?></label>
+			<input type="text" readonly class="gfee-edit-url widefat" id="<?php echo esc_attr( $field_id ); ?>" value="<?php echo esc_attr( $url ); ?>" />
 		</p>
 		<p>
-			<button type="button" class="button" onclick="var i=document.getElementById('<?php echo esc_js( $field_id ); ?>');i.select();if(navigator.clipboard){navigator.clipboard.writeText(i.value);}else{document.execCommand('copy');}this.textContent='<?php echo esc_js( __( 'Copied', 'gf-editable-entries' ) ); ?>';"><?php esc_html_e( 'Copy link', 'gf-editable-entries' ); ?></button>
-			<a class="button" href="<?php echo esc_url( $regen_url ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Create a new link? The current link will stop working.', 'gf-editable-entries' ) ); ?>');"><?php esc_html_e( 'New link', 'gf-editable-entries' ); ?></a>
+			<button type="button" class="button gfee-copy" data-target="<?php echo esc_attr( $field_id ); ?>" data-done="<?php echo esc_attr__( 'Copied', 'edit-pass-for-gravity-forms' ); ?>"><?php esc_html_e( 'Copy link', 'edit-pass-for-gravity-forms' ); ?></button>
+			<a class="button gfee-regenerate" href="<?php echo esc_url( $regen_url ); ?>" data-confirm="<?php echo esc_attr__( 'Create a new link? The current link will stop working.', 'edit-pass-for-gravity-forms' ); ?>"><?php esc_html_e( 'New link', 'edit-pass-for-gravity-forms' ); ?></a>
 		</p>
 		<p>
 			<?php
 			if ( $count ) {
 				printf(
 					/* translators: 1: number of edits, 2: date. */
-					esc_html( _n( 'Edited by the submitter %1$d time, last on %2$s.', 'Edited by the submitter %1$d times, last on %2$s.', $count, 'gf-editable-entries' ) ),
+					esc_html( _n( 'Edited by the submitter %1$d time, last on %2$s.', 'Edited by the submitter %1$d times, last on %2$s.', $count, 'edit-pass-for-gravity-forms' ) ),
 					(int) $count,
 					esc_html( GFCommon::format_date( $last, false ) )
 				);
 			} else {
-				esc_html_e( 'Not edited by the submitter yet.', 'gf-editable-entries' );
+				esc_html_e( 'Not edited by the submitter yet.', 'edit-pass-for-gravity-forms' );
 			}
 			?>
 		</p>
 		<?php if ( ! $in_window ) : ?>
-			<p><em><?php esc_html_e( 'The edit window for this entry has ended, so the link currently shows a "time has ended" message.', 'gf-editable-entries' ); ?></em></p>
+			<p><em><?php esc_html_e( 'The edit window for this entry has ended, so the link currently shows a "time has ended" message.', 'edit-pass-for-gravity-forms' ); ?></em></p>
 		<?php endif; ?>
 		<?php
 	}
@@ -107,20 +119,20 @@ class GFEE_Admin {
 	 * Handles the "New link" button.
 	 */
 	public static function maybe_regenerate() {
-		if ( empty( $_GET['gfee_regenerate'] ) ) {
+		if ( empty( $_GET['gfee_regenerate'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nonce checked below.
 			return;
 		}
-		$entry_id = absint( $_GET['gfee_regenerate'] );
+		$entry_id = absint( $_GET['gfee_regenerate'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nonce checked below.
 		check_admin_referer( 'gfee_regenerate_' . $entry_id );
 
 		if ( ! GFCommon::current_user_can_any( 'gravityforms_edit_entries' ) ) {
-			wp_die( esc_html__( 'You are not allowed to change edit links.', 'gf-editable-entries' ) );
+			wp_die( esc_html__( 'You are not allowed to change edit links.', 'edit-pass-for-gravity-forms' ) );
 		}
 
 		$ok = '' !== GFEE_Tokens::regenerate( $entry_id );
 		if ( $ok ) {
 			$user = wp_get_current_user();
-			GFAPI::add_note( $entry_id, $user->ID, $user->display_name, __( 'A new submitter edit link was created. The previous link no longer works.', 'gf-editable-entries' ), 'gfee', 'note' );
+			GFAPI::add_note( $entry_id, $user->ID, $user->display_name, __( 'A new submitter edit link was created. The previous link no longer works.', 'edit-pass-for-gravity-forms' ), 'gfee', 'note' );
 		}
 
 		wp_safe_redirect( add_query_arg( 'gfee_regenerated', $ok ? '1' : '0', remove_query_arg( array( 'gfee_regenerate', '_wpnonce' ) ) ) );
@@ -134,11 +146,11 @@ class GFEE_Admin {
 		if ( ! isset( $_GET['gfee_regenerated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return;
 		}
-		$ok = '1' === $_GET['gfee_regenerated']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$ok = '1' === sanitize_key( wp_unslash( $_GET['gfee_regenerated'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 		printf(
 			'<div class="notice notice-%s is-dismissible"><p>%s</p></div>',
-			$ok ? 'success' : 'error',
-			$ok ? esc_html__( 'A new edit link was created. The old link no longer works.', 'gf-editable-entries' ) : esc_html__( 'The edit link could not be changed.', 'gf-editable-entries' )
+			esc_attr( $ok ? 'success' : 'error' ),
+			$ok ? esc_html__( 'A new edit link was created. The old link no longer works.', 'edit-pass-for-gravity-forms' ) : esc_html__( 'The edit link could not be changed.', 'edit-pass-for-gravity-forms' )
 		);
 	}
 }

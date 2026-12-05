@@ -40,7 +40,7 @@ class GFEE_Notifications {
 	 * @return array
 	 */
 	public static function events( $events, $form = array() ) {
-		$events[ self::EVENT ] = __( 'Entry edited by submitter', 'gf-editable-entries' );
+		$events[ self::EVENT ] = __( 'Entry edited by submitter', 'edit-pass-for-gravity-forms' );
 
 		return $events;
 	}
@@ -57,15 +57,15 @@ class GFEE_Notifications {
 	 */
 	public static function custom_merge_tags( $tags, $form_id = 0, $fields = array(), $element_id = '' ) {
 		$tags[] = array(
-			'label' => __( 'Edit Entry URL', 'gf-editable-entries' ),
+			'label' => __( 'Edit Entry URL', 'edit-pass-for-gravity-forms' ),
 			'tag'   => '{gfee_edit_url}',
 		);
 		$tags[] = array(
-			'label' => __( 'Edit Entry Link', 'gf-editable-entries' ),
+			'label' => __( 'Edit Entry Link', 'edit-pass-for-gravity-forms' ),
 			'tag'   => '{gfee_edit_link}',
 		);
 		$tags[] = array(
-			'label' => __( 'Edit Entry Changes', 'gf-editable-entries' ),
+			'label' => __( 'Edit Entry Changes', 'edit-pass-for-gravity-forms' ),
 			'tag'   => '{gfee_changes}',
 		);
 
@@ -102,7 +102,7 @@ class GFEE_Notifications {
 				if ( '' === $url ) {
 					return '';
 				}
-				$label = isset( $matches[1] ) && '' !== $matches[1] ? $matches[1] : __( 'Edit your submission', 'gf-editable-entries' );
+				$label = isset( $matches[1] ) && '' !== $matches[1] ? $matches[1] : __( 'Edit your submission', 'edit-pass-for-gravity-forms' );
 				if ( 'html' !== $format ) {
 					return $label . ': ' . $url;
 				}

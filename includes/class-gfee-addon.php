@@ -14,8 +14,9 @@ class GFEE_Addon extends GFAddOn {
 
 	protected $_version                    = GFEE_VERSION;
 	protected $_min_gravityforms_version   = GFEE_MIN_GF_VERSION;
+	// The add-on slug is also the key form settings are stored under; it is kept from 1.0 so saved settings carry over.
 	protected $_slug                       = 'gf-editable-entries';
-	protected $_path                       = 'gf-editable-entries/gf-editable-entries.php';
+	protected $_path                       = GFEE_BASENAME;
 	protected $_full_path                  = GFEE_FILE;
 	protected $_title                      = 'Edit Pass for Gravity Forms';
 	protected $_short_title                = 'Edit Pass';
@@ -145,7 +146,7 @@ class GFEE_Addon extends GFAddOn {
 		$pages        = get_pages( array( 'post_status' => array( 'publish', 'private' ) ) );
 		$page_choices = array(
 			array(
-				'label' => __( 'The page the entry was submitted from', 'gf-editable-entries' ),
+				'label' => __( 'The page the entry was submitted from', 'edit-pass-for-gravity-forms' ),
 				'value' => '',
 			),
 		);
@@ -156,11 +157,11 @@ class GFEE_Addon extends GFAddOn {
 			);
 		}
 
-		$lock_description = __( 'Tick the fields submitters may see but not change.', 'gf-editable-entries' );
+		$lock_description = __( 'Tick the fields submitters may see but not change.', 'edit-pass-for-gravity-forms' );
 		if ( $always ) {
 			$lock_description .= ' ' . sprintf(
 				/* translators: %s: comma-separated field labels. */
-				__( 'Always locked (payment, upload, hidden, post and repeater fields): %s.', 'gf-editable-entries' ),
+				__( 'Always locked (payment, upload, hidden, post and repeater fields): %s.', 'edit-pass-for-gravity-forms' ),
 				implode( ', ', $always )
 			);
 		}
@@ -172,32 +173,32 @@ class GFEE_Addon extends GFAddOn {
 
 		return array(
 			array(
-				'title'       => esc_html__( 'Edit Pass', 'gf-editable-entries' ),
-				'description' => esc_html__( 'Give each entry a private edit link. Put the {gfee_edit_url} or {gfee_edit_link} merge tag in a notification or confirmation so the submitter receives it.', 'gf-editable-entries' ),
+				'title'       => esc_html__( 'Edit Pass', 'edit-pass-for-gravity-forms' ),
+				'description' => esc_html__( 'Give each entry a private edit link. Put the {gfee_edit_url} or {gfee_edit_link} merge tag in a notification or confirmation so the submitter receives it.', 'edit-pass-for-gravity-forms' ),
 				'fields'      => array(
 					array(
 						'name'  => 'enabled',
 						'type'  => 'toggle',
-						'label' => esc_html__( 'Let submitters edit their entries', 'gf-editable-entries' ),
+						'label' => esc_html__( 'Let submitters edit their entries', 'edit-pass-for-gravity-forms' ),
 					),
 					array(
 						'name'          => 'window_type',
 						'type'          => 'radio',
-						'label'         => esc_html__( 'Edits allowed', 'gf-editable-entries' ),
+						'label'         => esc_html__( 'Edits allowed', 'edit-pass-for-gravity-forms' ),
 						'default_value' => 'always',
 						'horizontal'    => true,
 						'dependency'    => $enabled_dependency,
 						'choices'       => array(
 							array(
-								'label' => esc_html__( 'Any time', 'gf-editable-entries' ),
+								'label' => esc_html__( 'Any time', 'edit-pass-for-gravity-forms' ),
 								'value' => 'always',
 							),
 							array(
-								'label' => esc_html__( 'Until a date', 'gf-editable-entries' ),
+								'label' => esc_html__( 'Until a date', 'edit-pass-for-gravity-forms' ),
 								'value' => 'until_date',
 							),
 							array(
-								'label' => esc_html__( 'For a number of days after submitting', 'gf-editable-entries' ),
+								'label' => esc_html__( 'For a number of days after submitting', 'edit-pass-for-gravity-forms' ),
 								'value' => 'days',
 							),
 						),
@@ -206,7 +207,7 @@ class GFEE_Addon extends GFAddOn {
 						'name'       => 'edit_until',
 						'type'       => 'text',
 						'input_type' => 'date',
-						'label'      => esc_html__( 'Last day edits are allowed', 'gf-editable-entries' ),
+						'label'      => esc_html__( 'Last day edits are allowed', 'edit-pass-for-gravity-forms' ),
 						'dependency' => array(
 							'live'   => true,
 							'fields' => array(
@@ -222,7 +223,7 @@ class GFEE_Addon extends GFAddOn {
 						'name'          => 'edit_days',
 						'type'          => 'text',
 						'input_type'    => 'number',
-						'label'         => esc_html__( 'Days after submitting', 'gf-editable-entries' ),
+						'label'         => esc_html__( 'Days after submitting', 'edit-pass-for-gravity-forms' ),
 						'default_value' => '30',
 						'dependency'    => array(
 							'live'   => true,
@@ -238,15 +239,15 @@ class GFEE_Addon extends GFAddOn {
 					array(
 						'name'       => 'edit_page',
 						'type'       => 'select',
-						'label'      => esc_html__( 'Edit page', 'gf-editable-entries' ),
-						'tooltip'    => esc_html__( 'The page the edit link opens. It must show this form.', 'gf-editable-entries' ),
+						'label'      => esc_html__( 'Edit page', 'edit-pass-for-gravity-forms' ),
+						'tooltip'    => esc_html__( 'The page the edit link opens. It must show this form.', 'edit-pass-for-gravity-forms' ),
 						'choices'    => $page_choices,
 						'dependency' => $enabled_dependency,
 					),
 					array(
 						'name'        => 'locked_fields',
 						'type'        => 'checkbox',
-						'label'       => esc_html__( 'Locked fields', 'gf-editable-entries' ),
+						'label'       => esc_html__( 'Locked fields', 'edit-pass-for-gravity-forms' ),
 						'description' => esc_html( $lock_description ),
 						'choices'     => $lock_choices,
 						'dependency'  => $enabled_dependency,
@@ -255,16 +256,16 @@ class GFEE_Addon extends GFAddOn {
 						'name'          => 'notice_text',
 						'type'          => 'text',
 						'class'         => 'large',
-						'label'         => esc_html__( 'Message above the form while editing', 'gf-editable-entries' ),
-						'default_value' => __( 'You are editing your earlier submission. Change what you need and submit to save.', 'gf-editable-entries' ),
+						'label'         => esc_html__( 'Message above the form while editing', 'edit-pass-for-gravity-forms' ),
+						'default_value' => __( 'You are editing your earlier submission. Change what you need and submit to save.', 'edit-pass-for-gravity-forms' ),
 						'dependency'    => $enabled_dependency,
 					),
 					array(
 						'name'          => 'updated_message',
 						'type'          => 'textarea',
 						'class'         => 'medium',
-						'label'         => esc_html__( 'Message after saving', 'gf-editable-entries' ),
-						'default_value' => __( 'Your information has been updated.', 'gf-editable-entries' ),
+						'label'         => esc_html__( 'Message after saving', 'edit-pass-for-gravity-forms' ),
+						'default_value' => __( 'Your information has been updated.', 'edit-pass-for-gravity-forms' ),
 						'dependency'    => $enabled_dependency,
 					),
 				),
@@ -305,8 +306,8 @@ class GFEE_Addon extends GFAddOn {
 			'edit_days'       => max( 0, (int) rgar( $settings, 'edit_days', 30 ) ),
 			'edit_page'       => absint( rgar( $settings, 'edit_page' ) ),
 			'locked_ids'      => $locked,
-			'notice_text'     => (string) rgar( $settings, 'notice_text', __( 'You are editing your earlier submission. Change what you need and submit to save.', 'gf-editable-entries' ) ),
-			'updated_message' => (string) rgar( $settings, 'updated_message', __( 'Your information has been updated.', 'gf-editable-entries' ) ),
+			'notice_text'     => (string) rgar( $settings, 'notice_text', __( 'You are editing your earlier submission. Change what you need and submit to save.', 'edit-pass-for-gravity-forms' ) ),
+			'updated_message' => (string) rgar( $settings, 'updated_message', __( 'Your information has been updated.', 'edit-pass-for-gravity-forms' ) ),
 		);
 
 		/**

@@ -1,6 +1,6 @@
 <?php
 /**
- * [gf_edit_entry_request form="1"]: lets a submitter get their edit link(s) emailed again.
+ * [edit_pass_request form="1"]: lets a submitter get their edit link(s) emailed again.
  *
  * @package GF_Editable_Entries
  */
@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class GFEE_Lost_Link {
 
-	const SHORTCODE     = 'gf_edit_entry_request';
+	const SHORTCODE     = 'edit_pass_request';
 	const MAX_PER_IP    = 5;
 	const MAX_PER_EMAIL = 3;
 	const WINDOW        = HOUR_IN_SECONDS;
@@ -36,8 +36,8 @@ class GFEE_Lost_Link {
 		$atts    = shortcode_atts(
 			array(
 				'form'   => 0,
-				'button' => __( 'Email me my edit link', 'gf-editable-entries' ),
-				'label'  => __( 'The email address you used on the form', 'gf-editable-entries' ),
+				'button' => __( 'Email me my edit link', 'edit-pass-for-gravity-forms' ),
+				'label'  => __( 'The email address you used on the form', 'edit-pass-for-gravity-forms' ),
 			),
 			$atts,
 			self::SHORTCODE
@@ -48,7 +48,7 @@ class GFEE_Lost_Link {
 
 		if ( ! $form || ! $addon || ! $addon->get_config( $form )['enabled'] ) {
 			return current_user_can( 'gravityforms_edit_forms' )
-				? '<p>' . esc_html__( 'Edit Pass: set form="ID" to a form that has Edit Pass switched on.', 'gf-editable-entries' ) . '</p>'
+				? '<p>' . esc_html__( 'Edit Pass: set form="ID" to a form that has Edit Pass switched on.', 'edit-pass-for-gravity-forms' ) . '</p>'
 				: '';
 		}
 
@@ -57,11 +57,13 @@ class GFEE_Lost_Link {
 			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- shared cache-plugin constant.
 		}
 
+		GFEE_Editor::enqueue_assets();
+
 		$message = '';
 		$action  = 'gfee_lost_link_' . $form_id;
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified below.
-		if ( isset( $_POST['gfee_lost_link_form'] ) && (int) $_POST['gfee_lost_link_form'] === $form_id ) {
+		if ( isset( $_POST['gfee_lost_link_form'] ) && absint( $_POST['gfee_lost_link_form'] ) === $form_id ) {
 			$message = self::handle( $form, $action );
 		}
 
@@ -70,13 +72,13 @@ class GFEE_Lost_Link {
 		?>
 		<form method="post" class="gfee-lost-link" id="<?php echo esc_attr( $uid ); ?>" action="<?php echo esc_url( '#' . $uid ); ?>">
 			<?php if ( $message ) : ?>
-				<div class="gfee-message" role="status" style="padding:12px 16px;margin:0 0 16px;border-left:4px solid #2271b1;background:#f0f6fc"><?php echo esc_html( $message ); ?></div>
+				<div class="gfee-message" role="status"><?php echo esc_html( $message ); ?></div>
 			<?php endif; ?>
 			<p>
 				<label for="<?php echo esc_attr( $uid ); ?>-email"><?php echo esc_html( $atts['label'] ); ?></label><br />
 				<input type="email" required name="gfee_lost_link_email" id="<?php echo esc_attr( $uid ); ?>-email" autocomplete="email" />
 			</p>
-			<p style="position:absolute;left:-9999px" aria-hidden="true">
+			<p class="gfee-hp" aria-hidden="true">
 				<label for="<?php echo esc_attr( $uid ); ?>-website">Website</label>
 				<input type="text" name="gfee_lost_link_website" id="<?php echo esc_attr( $uid ); ?>-website" tabindex="-1" autocomplete="off" />
 			</p>
@@ -97,11 +99,11 @@ class GFEE_Lost_Link {
 	 * @return string Message for the visitor.
 	 */
 	private static function handle( $form, $action ) {
-		$generic = __( 'If we found a submission for that email address, we have emailed the edit link to it. Please check your inbox and spam folder.', 'gf-editable-entries' );
+		$generic = __( 'If we found a submission for that email address, we have emailed the edit link to it. Please check your inbox and spam folder.', 'edit-pass-for-gravity-forms' );
 
 		$nonce = isset( $_POST['gfee_lost_link_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['gfee_lost_link_nonce'] ) ) : '';
 		if ( ! wp_verify_nonce( $nonce, $action ) ) {
-			return __( 'Your session expired. Please reload the page and try again.', 'gf-editable-entries' );
+			return __( 'Your session expired. Please reload the page and try again.', 'edit-pass-for-gravity-forms' );
 		}
 
 		if ( ! empty( $_POST['gfee_lost_link_website'] ) ) {
@@ -110,13 +112,13 @@ class GFEE_Lost_Link {
 
 		$email = isset( $_POST['gfee_lost_link_email'] ) ? sanitize_email( wp_unslash( $_POST['gfee_lost_link_email'] ) ) : '';
 		if ( ! is_email( $email ) ) {
-			return __( 'Please enter a valid email address.', 'gf-editable-entries' );
+			return __( 'Please enter a valid email address.', 'edit-pass-for-gravity-forms' );
 		}
 
 		$ip_key    = 'gfee_ll_ip_' . md5( (string) GFFormsModel::get_ip() );
 		$email_key = 'gfee_ll_em_' . md5( strtolower( $email ) . '|' . $form['id'] );
 		if ( (int) get_transient( $ip_key ) >= self::MAX_PER_IP || (int) get_transient( $email_key ) >= self::MAX_PER_EMAIL ) {
-			return __( 'Too many requests. Please try again in an hour.', 'gf-editable-entries' );
+			return __( 'Too many requests. Please try again in an hour.', 'edit-pass-for-gravity-forms' );
 		}
 		set_transient( $ip_key, (int) get_transient( $ip_key ) + 1, self::WINDOW );
 		set_transient( $email_key, (int) get_transient( $email_key ) + 1, self::WINDOW );
@@ -191,7 +193,7 @@ class GFEE_Lost_Link {
 			if ( $url ) {
 				$lines[] = sprintf(
 					/* translators: 1: submission date, 2: edit URL. */
-					__( 'Submitted %1$s: %2$s', 'gf-editable-entries' ),
+					__( 'Submitted %1$s: %2$s', 'edit-pass-for-gravity-forms' ),
 					GFCommon::format_date( $entry['date_created'], false, '', false ),
 					$url
 				);
@@ -204,14 +206,14 @@ class GFEE_Lost_Link {
 		$site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$subject = sprintf(
 			/* translators: 1: form title, 2: site name. */
-			__( 'Your edit link for "%1$s" on %2$s', 'gf-editable-entries' ),
+			__( 'Your edit link for "%1$s" on %2$s', 'edit-pass-for-gravity-forms' ),
 			$form['title'],
 			$site
 		);
-		$body = __( 'Hello,', 'gf-editable-entries' ) . "\n\n"
-			. __( 'Someone (hopefully you) asked for the link to edit your submission. Use the link below to view and update your information:', 'gf-editable-entries' ) . "\n\n"
+		$body = __( 'Hello,', 'edit-pass-for-gravity-forms' ) . "\n\n"
+			. __( 'Someone (hopefully you) asked for the link to edit your submission. Use the link below to view and update your information:', 'edit-pass-for-gravity-forms' ) . "\n\n"
 			. implode( "\n\n", $lines ) . "\n\n"
-			. __( 'Keep this link private: anyone who has it can change your submission. If you did not ask for this email you can ignore it.', 'gf-editable-entries' ) . "\n";
+			. __( 'Keep this link private: anyone who has it can change your submission. If you did not ask for this email you can ignore it.', 'edit-pass-for-gravity-forms' ) . "\n";
 
 		/**
 		 * Filters the lost-link email before it is sent.
