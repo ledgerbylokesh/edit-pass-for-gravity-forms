@@ -42,22 +42,22 @@ class GFEE_Changelog {
 		gform_update_meta( $entry_id, self::META_LAST_CHANGES, $changes, $form_id );
 
 		if ( $changes ) {
-			$lines = array( __( 'Edited by the submitter using their edit link. Changes:', 'gf-editable-entries' ) );
+			$lines = array( __( 'Edited by the submitter using their edit link. Changes:', 'edit-pass-for-gravity-forms' ) );
 			foreach ( $changes as $change ) {
 				$lines[] = sprintf(
 					/* translators: 1: field label, 2: old value, 3: new value. */
-					__( '• %1$s: "%2$s" → "%3$s"', 'gf-editable-entries' ),
+					__( '• %1$s: "%2$s" → "%3$s"', 'edit-pass-for-gravity-forms' ),
 					$change['label'],
-					'' === $change['old'] ? __( '(empty)', 'gf-editable-entries' ) : $change['old'],
-					'' === $change['new'] ? __( '(empty)', 'gf-editable-entries' ) : $change['new']
+					'' === $change['old'] ? __( '(empty)', 'edit-pass-for-gravity-forms' ) : $change['old'],
+					'' === $change['new'] ? __( '(empty)', 'edit-pass-for-gravity-forms' ) : $change['new']
 				);
 			}
 			$note = implode( "\n", $lines );
 		} else {
-			$note = __( 'The submitter saved their entry through their edit link without changing anything.', 'gf-editable-entries' );
+			$note = __( 'The submitter saved their entry through their edit link without changing anything.', 'edit-pass-for-gravity-forms' );
 		}
 
-		GFAPI::add_note( $entry_id, 0, __( 'Edit Pass', 'gf-editable-entries' ), $note, 'gfee', $changes ? 'success' : 'note' );
+		GFAPI::add_note( $entry_id, 0, __( 'Edit Pass', 'edit-pass-for-gravity-forms' ), $note, 'gfee', $changes ? 'success' : 'note' );
 
 		return $changes;
 	}
@@ -128,7 +128,7 @@ class GFEE_Changelog {
 	 */
 	public static function render( $changes, $format = 'html' ) {
 		if ( empty( $changes ) || ! is_array( $changes ) ) {
-			return __( 'No fields were changed.', 'gf-editable-entries' );
+			return __( 'No fields were changed.', 'edit-pass-for-gravity-forms' );
 		}
 
 		if ( 'html' !== $format ) {
@@ -152,9 +152,9 @@ class GFEE_Changelog {
 
 		return sprintf(
 			'<table style="border-collapse:collapse" cellpadding="0" cellspacing="0"><thead><tr><th style="padding:6px;border:1px solid #ddd;text-align:left">%s</th><th style="padding:6px;border:1px solid #ddd;text-align:left">%s</th><th style="padding:6px;border:1px solid #ddd;text-align:left">%s</th></tr></thead><tbody>%s</tbody></table>',
-			esc_html__( 'Field', 'gf-editable-entries' ),
-			esc_html__( 'Before', 'gf-editable-entries' ),
-			esc_html__( 'After', 'gf-editable-entries' ),
+			esc_html__( 'Field', 'edit-pass-for-gravity-forms' ),
+			esc_html__( 'Before', 'edit-pass-for-gravity-forms' ),
+			esc_html__( 'After', 'edit-pass-for-gravity-forms' ),
 			$rows
 		);
 	}

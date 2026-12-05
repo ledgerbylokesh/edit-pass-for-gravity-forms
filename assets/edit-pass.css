@@ -1,0 +1,29 @@
+/* Edit Pass for Gravity Forms: front-end styles. */
+.gfee-message {
+	padding: 12px 16px;
+	margin: 0 0 16px;
+	border-left: 4px solid #2271b1;
+	background: #f0f6fc;
+	color: #1d2327;
+}
+
+.gfee-error {
+	border-left-color: #d63638;
+	background: #fcf0f1;
+}
+
+.gfee-locked input,
+.gfee-locked select,
+.gfee-locked textarea {
+	background: #f6f7f7;
+	cursor: not-allowed;
+}
+
+.gfee-locked .ginput_container {
+	pointer-events: none;
+}
+
+.gfee-hp {
+	position: absolute;
+	left: -9999px;
+}

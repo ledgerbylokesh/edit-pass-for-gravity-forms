@@ -44,13 +44,6 @@ class GFEE_Editor {
 	private $prefill = array();
 
 	/**
-	 * Whether the inline assets were already printed.
-	 *
-	 * @var bool
-	 */
-	private $assets_printed = false;
-
-	/**
 	 * Singleton accessor.
 	 *
 	 * @return GFEE_Editor
@@ -68,6 +61,7 @@ class GFEE_Editor {
 	 */
 	public function hooks() {
 		add_action( 'template_redirect', array( $this, 'send_private_headers' ), 1 );
+		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
 		add_filter( 'wp_robots', array( $this, 'robots' ) );
 
 		add_filter( 'gform_pre_render', array( $this, 'prepare_form' ), 50, 3 );
@@ -169,10 +163,10 @@ class GFEE_Editor {
 	 * @return array|WP_Error
 	 */
 	private function verify( $form_id, $entry, $token ) {
-		$invalid = new WP_Error( 'gfee_invalid', __( 'This edit link is not valid. It may have been replaced by a newer link. Please use the most recent link you received, or ask for a new one.', 'gf-editable-entries' ) );
+		$invalid = new WP_Error( 'gfee_invalid', __( 'This edit link is not valid. It may have been replaced by a newer link. Please use the most recent link you received, or ask for a new one.', 'edit-pass-for-gravity-forms' ) );
 
 		if ( $this->is_rate_limited() ) {
-			return new WP_Error( 'gfee_rate_limited', __( 'Too many attempts. Please wait a few minutes and try again.', 'gf-editable-entries' ) );
+			return new WP_Error( 'gfee_rate_limited', __( 'Too many attempts. Please wait a few minutes and try again.', 'edit-pass-for-gravity-forms' ) );
 		}
 
 		if ( is_wp_error( $entry ) || ! GFEE_Tokens::verify( (int) $entry['id'], $token ) ) {
@@ -193,11 +187,11 @@ class GFEE_Editor {
 
 		$config = $addon->get_config( $form );
 		if ( ! $config['enabled'] ) {
-			return new WP_Error( 'gfee_disabled', __( 'Editing is not available for this form.', 'gf-editable-entries' ) );
+			return new WP_Error( 'gfee_disabled', __( 'Editing is not available for this form.', 'edit-pass-for-gravity-forms' ) );
 		}
 
 		if ( ! $addon->is_within_window( $entry, $config ) ) {
-			return new WP_Error( 'gfee_expired', __( 'The time for editing this submission has ended.', 'gf-editable-entries' ) );
+			return new WP_Error( 'gfee_expired', __( 'The time for editing this submission has ended.', 'edit-pass-for-gravity-forms' ) );
 		}
 
 		return array(
@@ -550,7 +544,7 @@ class GFEE_Editor {
 			return sprintf(
 				'<div class="gfee-message gfee-error" role="alert">%s</div>',
 				esc_html( $context->get_error_message() )
-			) . $this->styles();
+			);
 		}
 
 		// The confirmation replaces the form after saving; no banner there.
@@ -564,41 +558,37 @@ class GFEE_Editor {
 			$banner = sprintf( '<div class="gfee-message gfee-notice" role="status">%s</div>', esc_html( $notice ) );
 		}
 
-		return $banner . $form_string . $this->styles() . $this->script();
+		self::enqueue_assets( true );
+
+		return $banner . $form_string;
 	}
 
 	/**
-	 * Inline styles for messages and locked fields.
-	 *
-	 * @return string
+	 * Registers front-end assets and loads them on edit pages.
 	 */
-	private function styles() {
-		if ( $this->assets_printed ) {
-			return '';
-		}
+	public function register_assets() {
+		wp_register_style( 'gfee-front', GFEE_URL . 'assets/edit-pass.css', array(), GFEE_VERSION );
+		wp_register_script( 'gfee-front', GFEE_URL . 'assets/edit-pass.js', array(), GFEE_VERSION, true );
 
-		return '<style id="gfee-styles">'
-			. '.gfee-message{padding:12px 16px;margin:0 0 16px;border-left:4px solid #2271b1;background:#f0f6fc;color:#1d2327}'
-			. '.gfee-error{border-left-color:#d63638;background:#fcf0f1}'
-			. '.gfee-locked input,.gfee-locked select,.gfee-locked textarea{background:#f6f7f7;cursor:not-allowed}'
-			. '.gfee-locked .ginput_container{pointer-events:none}'
-			. '</style>';
+		if ( $this->has_credentials() ) {
+			self::enqueue_assets( true );
+		}
 	}
 
 	/**
-	 * Makes locked inputs read-only in the browser. The server keeps the stored value regardless.
+	 * Enqueues the front-end stylesheet and, optionally, the script.
 	 *
-	 * @return string
+	 * @param bool $with_script Also load the locked-field script.
 	 */
-	private function script() {
-		if ( $this->assets_printed ) {
-			return '';
+	public static function enqueue_assets( $with_script = false ) {
+		if ( ! wp_style_is( 'gfee-front', 'registered' ) ) {
+			wp_register_style( 'gfee-front', GFEE_URL . 'assets/edit-pass.css', array(), GFEE_VERSION );
+			wp_register_script( 'gfee-front', GFEE_URL . 'assets/edit-pass.js', array(), GFEE_VERSION, true );
 		}
-		$this->assets_printed = true;
-
-		return '<script id="gfee-script">(function(){function lock(){document.querySelectorAll(".gfee-locked input,.gfee-locked textarea,.gfee-locked select").forEach(function(el){el.setAttribute("readonly","readonly");el.setAttribute("aria-readonly","true");el.setAttribute("tabindex","-1");});}'
-			. 'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",lock);}else{lock();}'
-			. 'document.addEventListener("gform/post_render",lock);if(window.jQuery){jQuery(document).on("gform_post_render",lock);}})();</script>';
+		wp_enqueue_style( 'gfee-front' );
+		if ( $with_script ) {
+			wp_enqueue_script( 'gfee-front' );
+		}
 	}
 
 	// ---------------------------------------------------------------------
@@ -629,8 +619,10 @@ class GFEE_Editor {
 		}
 
 		if ( is_array( $context ) ) {
-			// Payment add-ons skip a submission another gateway already claimed.
-			$GLOBALS['gf_payment_gateway'] = 'gf-editable-entries'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			// Gravity Forms' payment add-ons (GFPaymentAddOn::validation) skip a submission that another
+			// gateway has claimed in the $gf_payment_gateway global. Claiming it stops an edit from charging
+			// the customer again. The name is Gravity Forms' own, so it cannot carry this plugin's prefix.
+			$GLOBALS['gf_payment_gateway'] = 'edit-pass-for-gravity-forms'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Gravity Forms core global, see above.
 		}
 
 		return $result;
@@ -910,13 +902,13 @@ class GFEE_Editor {
 
 		$message = GFCommon::replace_variables( $context['config']['updated_message'], $form, $entry, false, true, true );
 		$url     = GFEE_Tokens::get_edit_url( $entry, $form );
-		$again   = $url ? sprintf( ' <a href="%s">%s</a>', esc_url( $url ), esc_html__( 'Edit again', 'gf-editable-entries' ) ) : '';
+		$again   = $url ? sprintf( ' <a href="%s">%s</a>', esc_url( $url ), esc_html__( 'Edit again', 'edit-pass-for-gravity-forms' ) ) : '';
 
 		return sprintf(
 			'<div id="gform_confirmation_wrapper_%1$d" class="gform_confirmation_wrapper"><div id="gform_confirmation_message_%1$d" class="gform_confirmation_message_%1$d gform_confirmation_message gfee-message">%2$s%3$s</div></div>',
 			(int) $form['id'],
 			wp_kses_post( $message ),
 			$again
-		) . $this->styles();
+		);
 	}
 }

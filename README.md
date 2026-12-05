@@ -14,9 +14,9 @@ Each entry on a form where you switch this on gets a secret token. You put the `
 - **Gravity Forms does the work.** Validation (required fields, email, reCAPTCHA, "no duplicates"), conditional logic and multi-page forms behave exactly as on a new submission.
 - **Change log.** Every edit adds an entry note such as `City: "Pune" → "Mumbai"` and updates *edit count* and *last edited* meta.
 - **"Entry edited by submitter" notification event.** Email admins (or the submitter) when an entry changes. `{gfee_changes}` prints a before/after table.
-- **Lost-link form.** `[gf_edit_entry_request form="1"]` lets a submitter enter their email and get their edit link(s) again. It always gives the same reply, so it never reveals whether an email is on file, and it is rate-limited.
+- **Lost-link form.** `[edit_pass_request form="1"]` lets a submitter enter their email and get their edit link(s) again. It always gives the same reply, so it never reveals whether an email is on file, and it is rate-limited.
 - **Admin meta box.** On each entry: the edit link, a copy button, and *New link* to revoke the old one.
-- **Abilities API / MCP.** On WordPress 6.9+ it registers `gf-editable-entries/get-edit-link` and `gf-editable-entries/regenerate-edit-link`, so AI agents connected to your site can look up or revoke edit links (admins only).
+- **Abilities API / MCP.** On WordPress 6.9+ it registers `edit-pass-for-gravity-forms/get-edit-link` and `edit-pass-for-gravity-forms/regenerate-edit-link`, so AI agents connected to your site can look up or revoke edit links (admins only).
 - **Private by default.** Edit pages are sent with no-cache headers, `DONOTCACHEPAGE` (respected by W3 Total Cache, WP Super Cache, and others), `noindex`, and `Referrer-Policy: no-referrer`. Repeated wrong tokens from one IP are throttled.
 
 ## Requirements
@@ -27,7 +27,7 @@ Each entry on a form where you switch this on gets a secret token. You put the `
 
 ## Installation
 
-1. Download the zip (or zip the `gf-editable-entries` folder).
+1. Download `edit-pass-for-gravity-forms.zip` from the [latest release](https://github.com/ledgerbylokesh/edit-pass-for-gravity-forms/releases/latest).
 2. In WordPress go to *Plugins › Add New › Upload Plugin*, choose the zip, then **Activate**.
 
 ## Setup
@@ -43,9 +43,18 @@ Each entry on a form where you switch this on gets a secret token. You put the `
    ```
 
 5. Optional: add a notification with the event **Entry edited by submitter** and the message `{gfee_changes}`.
-6. Optional: on a page, add `[gf_edit_entry_request form="1"]` for people who lost their email.
+6. Optional: on a page, add `[edit_pass_request form="1"]` for people who lost their email.
 
 Entries that existed before you turned this on get a link the first time one is needed (in the admin meta box, through the lost-link form, or when a notification is resent).
+
+## Upgrading from 1.0.0
+
+Version 1.0.0 was called "GF Editable Entries" (main file `gf-editable-entries.php`). Settings and edit links carry over.
+
+1. Install and activate Edit Pass. Activating it deactivates the 1.0.0 copy, because the two declare the same functions and cannot run together. If the old copy loads first, Edit Pass stays idle and shows a notice instead.
+2. Delete the 1.0.0 copy from **Plugins** while Edit Pass is active. On multisite, network-activate Edit Pass first, or activate it on every site that used 1.0.0, because Network Admin deletes the shared 1.0.0 files for all sites and runs its uninstall against the main site. Its `uninstall.php` deletes the shared entry meta, so Edit Pass moves that meta aside before the old uninstall runs and restores it afterwards.
+3. Replace `[gf_edit_entry_request]` with `[edit_pass_request]`.
+4. Update any automation that calls `gf-editable-entries/get-edit-link` or `gf-editable-entries/regenerate-edit-link` to the `edit-pass-for-gravity-forms/` names. The old ability names are not registered any more.
 
 ## Merge tags
 

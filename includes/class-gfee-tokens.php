@@ -32,7 +32,9 @@ class GFEE_Tokens {
 		}
 
 		$token = (string) gform_get_meta( $entry_id, self::META_KEY );
-		if ( '' === $token && $create ) {
+		// While a 1.0 copy is being deleted the stored tokens are set aside. An entry whose token is set
+		// aside gets no new one (it would clash on restore); a new entry has none set aside and gets one.
+		if ( '' === $token && $create && ! GFEE_Legacy::has_held_token( $entry_id ) ) {
 			$entry = GFAPI::get_entry( $entry_id );
 			if ( is_wp_error( $entry ) ) {
 				return '';
@@ -52,6 +54,10 @@ class GFEE_Tokens {
 	 * @return string The new token, or an empty string on failure.
 	 */
 	public static function regenerate( $entry_id ) {
+		// Refused while this entry's token is set aside: restoring it afterwards would revive the replaced link.
+		if ( GFEE_Legacy::has_held_token( $entry_id ) ) {
+			return '';
+		}
 		$entry = GFAPI::get_entry( absint( $entry_id ) );
 		if ( is_wp_error( $entry ) ) {
 			return '';
