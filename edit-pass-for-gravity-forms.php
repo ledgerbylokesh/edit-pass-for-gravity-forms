@@ -20,32 +20,60 @@ defined( 'ABSPATH' ) || exit;
 register_activation_hook( __FILE__, 'gfee_ep_activate' );
 
 /**
- * On activation, deactivate the 1.0 copy ("GF Editable Entries", main file gf-editable-entries.php).
+ * On activation, deactivate the 1.0 copy ("GF Editable Entries", main file gf-editable-entries.php)
+ * within the scope of this activation.
  *
  * Both copies declare the same functions, so they cannot run together. Deactivating keeps its files,
  * and its uninstall routine does not run, so edit links and settings are kept.
+ *
+ * - Site activation removes only a site-level 1.0 copy. A network-active 1.0 copy is left alone; it
+ *   loads first, so this plugin stays idle on that site and shows a notice until it is deactivated
+ *   in Network Admin.
+ * - Network activation removes a network-active 1.0 copy and the site-level copies on every site,
+ *   because a network-active plugin loads before site plugins.
+ *
+ * @param bool $network_wide Whether the plugin is being network-activated.
  */
-function gfee_ep_activate() {
-	$old_copies = gfee_ep_old_copies();
-	if ( $old_copies ) {
-		deactivate_plugins( $old_copies );
+function gfee_ep_activate( $network_wide = false ) {
+	if ( is_multisite() && $network_wide ) {
+		$network_copies = gfee_ep_old_copies( array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		if ( $network_copies ) {
+			deactivate_plugins( $network_copies, false, true );
+		}
+		foreach ( get_sites(
+			array(
+				'fields' => 'ids',
+				'number' => 0,
+			)
+		) as $site_id ) {
+			switch_to_blog( $site_id );
+			$site_copies = gfee_ep_old_copies( (array) get_option( 'active_plugins', array() ) );
+			if ( $site_copies ) {
+				deactivate_plugins( $site_copies, false, false );
+			}
+			restore_current_blog();
+		}
+
+		return;
+	}
+
+	$site_copies = gfee_ep_old_copies( (array) get_option( 'active_plugins', array() ) );
+	if ( $site_copies ) {
+		deactivate_plugins( $site_copies, false, false );
 	}
 }
 
 /**
- * Active plugins that are the 1.0 copy of this plugin.
+ * Picks the 1.0 copies of this plugin out of a list of plugin basenames.
  *
- * @return string[] Plugin basenames.
+ * @param array $plugins Plugin basenames.
+ *
+ * @return string[] Basenames of 1.0 copies.
  */
-function gfee_ep_old_copies() {
-	$active = (array) get_option( 'active_plugins', array() );
-	if ( is_multisite() ) {
-		$active = array_merge( $active, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
-	}
-	$self = plugin_basename( __FILE__ );
-
+function gfee_ep_old_copies( $plugins ) {
+	$self       = plugin_basename( __FILE__ );
 	$old_copies = array();
-	foreach ( array_unique( $active ) as $plugin ) {
+	foreach ( array_unique( $plugins ) as $plugin ) {
 		if ( is_string( $plugin ) && $plugin !== $self && 'gf-editable-entries.php' === basename( $plugin ) ) {
 			$old_copies[] = $plugin;
 		}
@@ -63,12 +91,13 @@ function gfee_ep_duplicate_notice() {
 	}
 	printf(
 		'<div class="notice notice-error"><p>%s</p></div>',
-		esc_html__( 'Edit Pass for Gravity Forms is paused because an older copy of the plugin (GF Editable Entries 1.0) is active. Deactivate the older copy. Your edit links and settings are kept.', 'edit-pass-for-gravity-forms' )
+		esc_html__( 'Edit Pass for Gravity Forms is paused because an older copy of the plugin (GF Editable Entries 1.0) is active. Deactivate the older copy (on a multisite network it may be active in Network Admin). Your edit links and settings are kept.', 'edit-pass-for-gravity-forms' )
 	);
 }
 
 if ( defined( 'GFEE_VERSION' ) ) {
 	add_action( 'admin_notices', 'gfee_ep_duplicate_notice' );
+	add_action( 'network_admin_notices', 'gfee_ep_duplicate_notice' );
 	return;
 }
 

@@ -52,7 +52,7 @@ Entries that existed before you turned this on get a link the first time one is 
 Version 1.0.0 was called "GF Editable Entries" (main file `gf-editable-entries.php`). Settings and edit links carry over.
 
 1. Install and activate Edit Pass. Activating it deactivates the 1.0.0 copy, because the two declare the same functions and cannot run together. If the old copy loads first, Edit Pass stays idle and shows a notice instead.
-2. Delete the 1.0.0 copy from **Plugins** while Edit Pass is active. Its `uninstall.php` deletes the shared entry meta, so Edit Pass moves that meta aside before the old uninstall runs and restores it afterwards.
+2. Delete the 1.0.0 copy from **Plugins** while Edit Pass is active. On multisite, deletion runs in Network Admin against the main site, so Edit Pass must be network-active or active on the main site at that moment. Its `uninstall.php` deletes the shared entry meta, so Edit Pass moves that meta aside before the old uninstall runs and restores it afterwards.
 3. Replace `[gf_edit_entry_request]` with `[edit_pass_request]`.
 4. Update any automation that calls `gf-editable-entries/get-edit-link` or `gf-editable-entries/regenerate-edit-link` to the `edit-pass-for-gravity-forms/` names. The old ability names are not registered any more.
 

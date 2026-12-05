@@ -20,6 +20,7 @@ class GFEE_Legacy {
 	const HOLD_OPTION   = 'gfee_legacy_meta_held';
 	const HOLD_PREFIX   = 'gfee_hold_';
 	const META_KEYS     = array( 'gfee_token', 'gfee_last_edited', 'gfee_edit_count', 'gfee_last_changes' );
+	const STALE_AFTER   = 600; // Seconds. A deletion request finishes long before this.
 
 	/**
 	 * Registers hooks.
@@ -46,14 +47,30 @@ class GFEE_Legacy {
 	/**
 	 * Before the 1.0 copy's uninstall.php runs, moves the meta out of its reach.
 	 *
+	 * If any key cannot be moved, the deletion is stopped here, before WordPress includes that
+	 * uninstall.php, so no unprotected key can be deleted.
+	 *
 	 * @param string $plugin Plugin being uninstalled.
 	 */
 	public static function hold_meta( $plugin ) {
 		if ( ! self::is_old_copy( $plugin ) ) {
 			return;
 		}
-		update_option( self::HOLD_OPTION, 1, false );
-		self::rename_keys( '', self::HOLD_PREFIX );
+		update_option( self::HOLD_OPTION, time(), false );
+
+		if ( self::rename_keys( '', self::HOLD_PREFIX ) ) {
+			return;
+		}
+
+		self::release();
+		wp_die(
+			esc_html__( 'The old copy of Edit Pass for Gravity Forms (GF Editable Entries 1.0) was not deleted, because its edit links could not be protected first. Nothing was removed. Try again, or delete its folder without running its uninstall routine.', 'edit-pass-for-gravity-forms' ),
+			esc_html__( 'Plugin not deleted', 'edit-pass-for-gravity-forms' ),
+			array(
+				'response'  => 500,
+				'back_link' => true,
+			)
+		);
 	}
 
 	/**
@@ -68,20 +85,26 @@ class GFEE_Legacy {
 	}
 
 	/**
-	 * Fallback when a deletion stopped part way: puts held meta back on the next admin page.
+	 * Fallback when a deletion stopped part way: puts held meta back on a later admin page.
+	 *
+	 * It waits until the hold is older than STALE_AFTER, so a page loaded while the deletion is still
+	 * running cannot put keys back before the 1.0 uninstall has finished.
 	 */
 	public static function release_if_held() {
-		if ( get_option( self::HOLD_OPTION ) ) {
+		$held_at = (int) get_option( self::HOLD_OPTION );
+		if ( $held_at && time() - $held_at > self::STALE_AFTER ) {
 			self::release();
 		}
 	}
 
 	/**
-	 * Restores the original meta keys.
+	 * Restores the original meta keys. The hold marker is removed only when every key was restored,
+	 * so a failed restore is retried by the fallback.
 	 */
 	private static function release() {
-		self::rename_keys( self::HOLD_PREFIX, '' );
-		delete_option( self::HOLD_OPTION );
+		if ( self::rename_keys( self::HOLD_PREFIX, '' ) ) {
+			delete_option( self::HOLD_OPTION );
+		}
 	}
 
 	/**
@@ -89,6 +112,8 @@ class GFEE_Legacy {
 	 *
 	 * @param string $from_prefix Current key prefix.
 	 * @param string $to_prefix   New key prefix.
+	 *
+	 * @return bool True when every rename succeeded or there was nothing to rename.
 	 */
 	private static function rename_keys( $from_prefix, $to_prefix ) {
 		global $wpdb;
@@ -96,12 +121,18 @@ class GFEE_Legacy {
 		$table = $wpdb->prefix . 'gf_entry_meta';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
-			return;
+			return true;
 		}
 
+		$complete = true;
 		foreach ( self::META_KEYS as $key ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-			$wpdb->update( $table, array( 'meta_key' => $to_prefix . $key ), array( 'meta_key' => $from_prefix . $key ) );
+			$result = $wpdb->update( $table, array( 'meta_key' => $to_prefix . $key ), array( 'meta_key' => $from_prefix . $key ) );
+			if ( false === $result ) {
+				$complete = false;
+			}
 		}
+
+		return $complete;
 	}
 }

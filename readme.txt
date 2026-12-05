@@ -82,7 +82,7 @@ Edit pages, and posts or pages that contain the `[edit_pass_request]` shortcode 
 1.0.0 was called "GF Editable Entries". Your settings and edit links carry over.
 
 1. Install and activate Edit Pass. Activating it deactivates the 1.0.0 copy, because the two cannot run together.
-2. Delete the 1.0.0 copy from the Plugins screen while Edit Pass is active. Edit Pass keeps your edit links safe from the old copy's uninstall step.
+2. Delete the 1.0.0 copy from the Plugins screen while Edit Pass is active. On multisite, Edit Pass must be network-active, or active on the main site, when you delete the old copy in Network Admin. Edit Pass keeps your edit links safe from the old copy's uninstall step.
 3. Replace `[gf_edit_entry_request]` with `[edit_pass_request]` on any page that used it.
 4. If any automation uses the abilities, change `gf-editable-entries/get-edit-link` and `gf-editable-entries/regenerate-edit-link` to the `edit-pass-for-gravity-forms/` names.
 
