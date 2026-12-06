@@ -130,3 +130,4 @@ require_once GFEE_DIR . 'includes/class-gfee-legacy.php';
 GFEE_Legacy::hooks();
 add_action( 'gform_loaded', 'gfee_load', 5 );
 add_action( 'admin_notices', 'gfee_missing_gf_notice' );
+add_action( 'network_admin_notices', 'gfee_missing_gf_notice' );
