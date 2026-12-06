@@ -84,10 +84,25 @@ function gfee_ep_old_copies( $plugins ) {
 }
 
 /**
- * Shown when another copy of the plugin loaded first, so this one stays idle.
+ * Whether the current admin screen is the Plugins screen. The plugin's admin notices are shown only
+ * there, so they never take over other admin pages.
+ *
+ * @return bool
+ */
+function gfee_ep_is_plugins_screen() {
+	if ( ! function_exists( 'get_current_screen' ) ) {
+		return false;
+	}
+	$screen = get_current_screen();
+
+	return $screen && in_array( $screen->id, array( 'plugins', 'plugins-network' ), true );
+}
+
+/**
+ * Shown on the Plugins screen when another copy of the plugin loaded first, so this one stays idle.
  */
 function gfee_ep_duplicate_notice() {
-	if ( ! current_user_can( 'activate_plugins' ) ) {
+	if ( ! gfee_ep_is_plugins_screen() || ! current_user_can( 'activate_plugins' ) ) {
 		return;
 	}
 	printf(

@@ -157,10 +157,12 @@ class GFEE_Admin {
 	}
 
 	/**
-	 * Confirms the regeneration.
+	 * Confirms the regeneration, only on the entry screen the "New link" action returns to.
 	 */
 	public static function notice() {
-		if ( ! isset( $_GET['gfee_regenerated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only, on the entry screen it redirected back to.
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		if ( 'gf_entries' !== $page || ! isset( $_GET['gfee_regenerated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return;
 		}
 		$ok = '1' === sanitize_key( wp_unslash( $_GET['gfee_regenerated'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
