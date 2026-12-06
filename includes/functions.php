@@ -41,14 +41,14 @@ function gfee() {
 }
 
 /**
- * Tell admins when Gravity Forms is missing.
+ * Tells admins on the Plugins screen when Gravity Forms is missing.
  */
 function gfee_missing_gf_notice() {
-	if ( class_exists( 'GFForms' ) || ! current_user_can( 'activate_plugins' ) ) {
+	if ( class_exists( 'GFForms' ) || ! gfee_ep_is_plugins_screen() || ! current_user_can( 'activate_plugins' ) ) {
 		return;
 	}
 	printf(
-		'<div class="notice notice-warning"><p>%s</p></div>',
+		'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
 		esc_html__( 'Edit Pass for Gravity Forms needs Gravity Forms to be installed and active.', 'edit-pass-for-gravity-forms' )
 	);
 }

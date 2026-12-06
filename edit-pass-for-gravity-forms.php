@@ -84,14 +84,29 @@ function gfee_ep_old_copies( $plugins ) {
 }
 
 /**
- * Shown when another copy of the plugin loaded first, so this one stays idle.
+ * Whether the current admin screen is the Plugins screen. The plugin's admin notices are shown only
+ * there, so they never take over other admin pages.
+ *
+ * @return bool
+ */
+function gfee_ep_is_plugins_screen() {
+	if ( ! function_exists( 'get_current_screen' ) ) {
+		return false;
+	}
+	$screen = get_current_screen();
+
+	return $screen && in_array( $screen->id, array( 'plugins', 'plugins-network' ), true );
+}
+
+/**
+ * Shown on the Plugins screen when another copy of the plugin loaded first, so this one stays idle.
  */
 function gfee_ep_duplicate_notice() {
-	if ( ! current_user_can( 'activate_plugins' ) ) {
+	if ( ! gfee_ep_is_plugins_screen() || ! current_user_can( 'activate_plugins' ) ) {
 		return;
 	}
 	printf(
-		'<div class="notice notice-error"><p>%s</p></div>',
+		'<div class="notice notice-error is-dismissible"><p>%s</p></div>',
 		esc_html__( 'Edit Pass for Gravity Forms is paused because an older copy of the plugin (GF Editable Entries 1.0) is active. Deactivate the older copy (on a multisite network it may be active in Network Admin). Your edit links and settings are kept.', 'edit-pass-for-gravity-forms' )
 	);
 }
@@ -115,3 +130,4 @@ require_once GFEE_DIR . 'includes/class-gfee-legacy.php';
 GFEE_Legacy::hooks();
 add_action( 'gform_loaded', 'gfee_load', 5 );
 add_action( 'admin_notices', 'gfee_missing_gf_notice' );
+add_action( 'network_admin_notices', 'gfee_missing_gf_notice' );

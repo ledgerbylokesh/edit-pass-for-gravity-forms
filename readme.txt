@@ -96,6 +96,7 @@ Edit pages, and posts or pages that contain the `[edit_pass_request]` shortcode 
 * Ability names now start with edit-pass-for-gravity-forms/.
 * Activating this version deactivates a 1.0.0 copy, and deleting that copy no longer removes edit links.
 * "New link" on the entry screen asks for confirmation even when JavaScript is off.
+* Admin notices are dismissible and appear only where they apply: the Plugins screen, or the entry screen after "New link".
 
 = 1.0.0 =
 * First release.
