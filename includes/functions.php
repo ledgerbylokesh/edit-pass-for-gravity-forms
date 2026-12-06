@@ -48,7 +48,7 @@ function gfee_missing_gf_notice() {
 		return;
 	}
 	printf(
-		'<div class="notice notice-warning"><p>%s</p></div>',
+		'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
 		esc_html__( 'Edit Pass for Gravity Forms needs Gravity Forms to be installed and active.', 'edit-pass-for-gravity-forms' )
 	);
 }

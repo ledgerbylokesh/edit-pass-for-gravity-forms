@@ -106,7 +106,7 @@ function gfee_ep_duplicate_notice() {
 		return;
 	}
 	printf(
-		'<div class="notice notice-error"><p>%s</p></div>',
+		'<div class="notice notice-error is-dismissible"><p>%s</p></div>',
 		esc_html__( 'Edit Pass for Gravity Forms is paused because an older copy of the plugin (GF Editable Entries 1.0) is active. Deactivate the older copy (on a multisite network it may be active in Network Admin). Your edit links and settings are kept.', 'edit-pass-for-gravity-forms' )
 	);
 }
